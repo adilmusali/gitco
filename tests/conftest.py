@@ -8,6 +8,7 @@ import pytest
 from click.testing import CliRunner
 
 from gitco.libs.config import Config, ConfigManager, Repository, Settings
+from tests.helpers.git_helpers import create_test_git_repo
 
 
 @pytest.fixture
@@ -156,4 +157,26 @@ def sample_settings() -> Settings:
 def sample_config_object(sample_repository: Repository, sample_settings: Settings) -> Config:
     """Create a sample Config object."""
     return Config(repositories=[sample_repository], settings=sample_settings)
+
+
+@pytest.fixture
+def test_git_repo(tmp_path: Path) -> Path:
+    """Create a test Git repository for testing."""
+    repo_path = tmp_path / "test-repo"
+    return create_test_git_repo(repo_path, initial_commit=True)
+
+
+@pytest.fixture
+def test_git_repo_with_remotes(tmp_path: Path) -> Path:
+    """Create a test Git repository with upstream and origin remotes."""
+    from tests.helpers.git_helpers import setup_upstream_remote
+    
+    repo_path = tmp_path / "test-repo"
+    repo_path = create_test_git_repo(repo_path, initial_commit=True)
+    setup_upstream_remote(
+        repo_path,
+        "https://github.com/owner/repo.git",
+        fork_url="https://github.com/user/repo.git",
+    )
+    return repo_path
 

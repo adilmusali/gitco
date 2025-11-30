@@ -24,6 +24,10 @@ from gitco.libs.git_ops import (
 # Import test_github_auth with a different name to avoid pytest collection
 from gitco.libs.git_ops import test_github_auth as validate_github_auth_func
 from gitco.utils.exception import GitOperationError
+from tests.helpers.git_helpers import (
+    create_test_git_repo,
+    is_git_repository,
+)
 
 
 class TestBatchResult:
@@ -242,9 +246,8 @@ class TestGitAuthDetector:
         mock_get_config.return_value = None
         detector = GitAuthDetector()
         
-        repo_path = tmp_path / "repo"
-        repo_path.mkdir()
-        (repo_path / ".git").mkdir()
+        # Use git_helpers to create a proper Git repository
+        repo_path = create_test_git_repo(tmp_path / "repo", initial_commit=False)
         
         auth_info = detector.detect_repository_auth(str(repo_path))
         assert auth_info.method == "none"
@@ -505,8 +508,8 @@ class TestGitRepository:
 
     def test_initialization(self, tmp_path: Path) -> None:
         """Test GitRepository initialization."""
-        repo_path = tmp_path / "repo"
-        repo_path.mkdir()
+        # Use git_helpers to create a proper Git repository
+        repo_path = create_test_git_repo(tmp_path / "repo", initial_commit=False)
         repo = GitRepository(str(repo_path))
         assert repo.path == repo_path.resolve()
         assert repo.logger is not None
@@ -527,6 +530,8 @@ class TestGitRepository:
         repo_path.mkdir()
         repo = GitRepository(str(repo_path))
         assert repo.is_git_repository() is False
+        # Also verify using git_helpers helper
+        assert is_git_repository(repo_path) is False
 
     @patch.object(GitRepository, "_run_git_command")
     def test_get_remote_urls_success(self, mock_run: Mock, tmp_path: Path) -> None:
