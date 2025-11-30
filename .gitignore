@@ -209,3 +209,9 @@ __marimo__/
 *-report.json
 
 .DS_Store
+
+# Coverage reports
+htmlcov/
+.coverage
+coverage.xml
+coverage.json

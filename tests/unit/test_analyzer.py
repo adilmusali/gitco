@@ -298,3 +298,172 @@ Confidence: 0.75"""
             assert isinstance(result, ChangeAnalysis)
             assert "parsing failed" in result.summary.lower() or result.confidence == 0.3
 
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
+    def test_analyze_repository_changes_no_changes(self, sample_config_object, sample_repository) -> None:
+        """Test analyzing repository with no changes."""
+        from gitco.libs.analyzer import ChangeAnalyzer
+        from gitco.libs.git_ops import GitRepository
+
+        analyzer = ChangeAnalyzer(sample_config_object)
+        mock_git_repo = MagicMock(spec=GitRepository)
+        mock_git_repo.get_recent_changes.return_value = ""
+        mock_git_repo.get_recent_commit_messages.return_value = []
+
+        result = analyzer.analyze_repository_changes(sample_repository, mock_git_repo)
+        assert result is None
+
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
+    @patch("gitco.libs.analyzer.OpenAIAnalyzer.analyze_changes")
+    def test_analyze_repository_changes_with_changes(
+        self, mock_analyze_changes, sample_config_object, sample_repository
+    ) -> None:
+        """Test analyzing repository with changes."""
+        from gitco.libs.analyzer import ChangeAnalyzer, ChangeAnalysis
+        from gitco.libs.git_ops import GitRepository
+
+        analyzer = ChangeAnalyzer(sample_config_object)
+        mock_git_repo = MagicMock(spec=GitRepository)
+        mock_git_repo.get_recent_changes.return_value = "diff content"
+        mock_git_repo.get_recent_commit_messages.return_value = ["commit message"]
+
+        mock_analysis = ChangeAnalysis(
+            summary="Test summary",
+            breaking_changes=[],
+            new_features=[],
+            bug_fixes=[],
+            security_updates=[],
+            deprecations=[],
+            recommendations=[],
+            confidence=0.8,
+        )
+        mock_analyze_changes.return_value = mock_analysis
+
+        result = analyzer.analyze_repository_changes(sample_repository, mock_git_repo)
+        assert result is not None
+        assert result.summary == "Test summary"
+
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
+    @patch("gitco.libs.analyzer.OpenAIAnalyzer.analyze_changes")
+    def test_analyze_repository_changes_with_custom_prompt(
+        self, mock_analyze_changes, sample_config_object, sample_repository
+    ) -> None:
+        """Test analyzing repository with custom prompt."""
+        from gitco.libs.analyzer import ChangeAnalyzer, ChangeAnalysis
+        from gitco.libs.git_ops import GitRepository
+
+        analyzer = ChangeAnalyzer(sample_config_object)
+        mock_git_repo = MagicMock(spec=GitRepository)
+        mock_git_repo.get_recent_changes.return_value = "diff content"
+        mock_git_repo.get_recent_commit_messages.return_value = ["commit message"]
+
+        mock_analysis = ChangeAnalysis(
+            summary="Test summary",
+            breaking_changes=[],
+            new_features=[],
+            bug_fixes=[],
+            security_updates=[],
+            deprecations=[],
+            recommendations=[],
+            confidence=0.8,
+        )
+        mock_analyze_changes.return_value = mock_analysis
+
+        result = analyzer.analyze_repository_changes(
+            sample_repository, mock_git_repo, custom_prompt="Custom prompt"
+        )
+        assert result is not None
+        # Verify custom prompt was passed
+        call_args = mock_analyze_changes.call_args
+        assert call_args is not None
+
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
+    @patch("gitco.libs.analyzer.OpenAIAnalyzer.analyze_changes")
+    def test_analyze_specific_commit(
+        self, mock_analyze_changes, sample_config_object, sample_repository
+    ) -> None:
+        """Test analyzing specific commit."""
+        from gitco.libs.analyzer import ChangeAnalyzer, ChangeAnalysis
+        from gitco.libs.git_ops import GitRepository
+
+        analyzer = ChangeAnalyzer(sample_config_object)
+        mock_git_repo = MagicMock(spec=GitRepository)
+        mock_git_repo.get_commit_diff.return_value = "diff content"
+        mock_git_repo.get_commit_info.return_value = {"message": "commit message"}
+
+        mock_analysis = ChangeAnalysis(
+            summary="Test summary",
+            breaking_changes=[],
+            new_features=[],
+            bug_fixes=[],
+            security_updates=[],
+            deprecations=[],
+            recommendations=[],
+            confidence=0.8,
+        )
+        mock_analyze_changes.return_value = mock_analysis
+
+        result = analyzer.analyze_specific_commit(
+            sample_repository, mock_git_repo, commit_hash="abc123"
+        )
+        assert result is not None
+        assert result.summary == "Test summary"
+
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
+    def test_analyze_specific_commit_no_diff(
+        self, sample_config_object, sample_repository
+    ) -> None:
+        """Test analyzing commit with no diff."""
+        from gitco.libs.analyzer import ChangeAnalyzer
+        from gitco.libs.git_ops import GitRepository
+
+        analyzer = ChangeAnalyzer(sample_config_object)
+        mock_git_repo = MagicMock(spec=GitRepository)
+        mock_git_repo.get_commit_diff.return_value = ""
+
+        result = analyzer.analyze_specific_commit(
+            sample_repository, mock_git_repo, commit_hash="abc123"
+        )
+        assert result is None
+
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
+    def test_openai_analyzer_initialization(self, sample_config_object) -> None:
+        """Test OpenAI analyzer initialization."""
+        from gitco.libs.analyzer import OpenAIAnalyzer
+
+        analyzer = OpenAIAnalyzer(api_key="test-key", model="gpt-3.5-turbo")
+        assert analyzer.api_key == "test-key"
+        assert analyzer.model == "gpt-3.5-turbo"
+
+    @patch.dict("os.environ", {})
+    def test_openai_analyzer_no_api_key(self) -> None:
+        """Test OpenAI analyzer without API key."""
+        from gitco.libs.analyzer import OpenAIAnalyzer
+
+        with pytest.raises(ValueError, match="OpenAI API key not provided"):
+            OpenAIAnalyzer()
+
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
+    @patch("openai.OpenAI")
+    def test_openai_analyzer_call_llm_api(self, mock_openai_client) -> None:
+        """Test OpenAI analyzer API call."""
+        from gitco.libs.analyzer import OpenAIAnalyzer
+
+        # Mock OpenAI client
+        mock_client_instance = MagicMock()
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_response.choices[0].message.content = "Test response"
+        mock_response.usage = MagicMock()
+        mock_response.usage.total_tokens = 100
+        mock_client_instance.chat.completions.create.return_value = mock_response
+        mock_openai_client.return_value = mock_client_instance
+
+        analyzer = OpenAIAnalyzer(api_key="test-key")
+        analyzer.client = mock_client_instance
+
+        # Mock rate limiter
+        with patch.object(analyzer, "make_rate_limited_request") as mock_rate_limit:
+            mock_rate_limit.return_value = mock_response
+            result = analyzer._call_llm_api("test prompt", "system prompt")
+            assert result == "Test response"
+

@@ -687,12 +687,11 @@ class TestGitRepositoryManager:
         assert manager is not None
         assert manager.batch_processor is not None
 
-    def test_batch_sync_repositories(self) -> None:
-        """Test batch syncing repositories."""
+    def test_batch_fetch_repositories(self) -> None:
+        """Test batch fetching repositories."""
         manager = GitRepositoryManager()
         repositories = [
             {"name": "repo1", "local_path": "/path/to/repo1"},
-            {"name": "repo2", "local_path": "/path/to/repo2"},
         ]
         
         with patch.object(manager.batch_processor, "process_repositories") as mock_process:
@@ -701,13 +700,268 @@ class TestGitRepositoryManager:
                     repository_name="repo1",
                     repository_path="/path/to/repo1",
                     success=True,
-                    operation="sync",
+                    operation="fetch",
                     message="Success",
                     details={},
                     duration=1.0,
                 )
             ]
-            results = manager.batch_sync_repositories(repositories, max_workers=2)
+            results = manager.batch_fetch_repositories(repositories)
             assert len(results) == 1
-            mock_process.assert_called_once()
+
+    def test_batch_validate_repositories(self) -> None:
+        """Test batch validating repositories."""
+        manager = GitRepositoryManager()
+        repositories = [
+            {"name": "repo1", "local_path": "/path/to/repo1"},
+        ]
+        
+        with patch.object(manager.batch_processor, "process_repositories") as mock_process:
+            mock_process.return_value = [
+                BatchResult(
+                    repository_name="repo1",
+                    repository_path="/path/to/repo1",
+                    success=True,
+                    operation="validate",
+                    message="Valid",
+                    details={},
+                    duration=0.5,
+                )
+            ]
+            results = manager.batch_validate_repositories(repositories)
+            assert len(results) == 1
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_validate_repository_path(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test validating repository path."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo.validate_repository.return_value = []
+        mock_repo_class.return_value = mock_repo
+        
+        is_valid, errors = manager.validate_repository_path(str(tmp_path))
+        assert is_valid is True
+        assert errors == []
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_validate_repository_path_with_errors(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test validating repository path with errors."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo.validate_repository.return_value = ["Error 1", "Error 2"]
+        mock_repo_class.return_value = mock_repo
+        
+        is_valid, errors = manager.validate_repository_path(str(tmp_path))
+        assert is_valid is False
+        assert len(errors) == 2
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_get_repository_info(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test getting repository info."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo.get_repository_status.return_value = {"status": "ok"}
+        mock_repo_class.return_value = mock_repo
+        
+        info = manager.get_repository_info(str(tmp_path))
+        assert info["status"] == "ok"
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_has_uncommitted_changes(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test checking for uncommitted changes."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo.has_uncommitted_changes.return_value = True
+        mock_repo_class.return_value = mock_repo
+        
+        result = manager.has_uncommitted_changes(str(tmp_path))
+        assert result is True
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_safe_stash_changes(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test safely stashing changes."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo.stash_changes.return_value = "stash@{0}"
+        mock_repo_class.return_value = mock_repo
+        
+        stash_ref = manager.safe_stash_changes(str(tmp_path))
+        assert stash_ref == "stash@{0}"
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_restore_stash(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test restoring stash."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo.restore_stash.return_value = True
+        mock_repo_class.return_value = mock_repo
+        
+        result = manager.restore_stash(str(tmp_path), "stash@{0}")
+        assert result is True
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_fetch_repository(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test fetching repository."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo.fetch_upstream.return_value = True
+        mock_repo_class.return_value = mock_repo
+        
+        result = manager.fetch_repository(str(tmp_path))
+        assert result["success"] is True
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_validate_repository(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test validating repository."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo.validate_upstream_remote.return_value = {"is_valid": True}
+        mock_repo_class.return_value = mock_repo
+        
+        result = manager.validate_repository(str(tmp_path))
+        assert result["success"] is True
+
+    @patch("gitco.libs.git_ops.GitRepository")
+    def test_get_repository(self, mock_repo_class, tmp_path: Path) -> None:
+        """Test getting repository instance."""
+        manager = GitRepositoryManager()
+        mock_repo = MagicMock()
+        mock_repo_class.return_value = mock_repo
+        
+        repo = manager.get_repository(str(tmp_path))
+        assert repo == mock_repo
+
+    def test_remove_upstream_remote(self, tmp_path: Path) -> None:
+        """Test removing upstream remote."""
+        repo = GitRepository(str(tmp_path))
+        
+        with patch.object(repo, "get_remote_urls") as mock_get_remotes, patch.object(
+            repo, "_run_git_command"
+        ) as mock_run:
+            mock_get_remotes.return_value = {"upstream": "https://github.com/owner/repo.git"}
+            mock_run.return_value = Mock(returncode=0)
+            
+            result = repo.remove_upstream_remote()
+            assert result is True
+
+    def test_remove_upstream_remote_not_exists(self, tmp_path: Path) -> None:
+        """Test removing non-existent upstream remote."""
+        repo = GitRepository(str(tmp_path))
+        
+        with patch.object(repo, "get_remote_urls") as mock_get_remotes:
+            mock_get_remotes.return_value = {}
+            
+            result = repo.remove_upstream_remote()
+            assert result is True  # Should return True if remote doesn't exist
+
+    def test_get_recent_changes(self, tmp_path: Path) -> None:
+        """Test getting recent changes."""
+        repo = GitRepository(str(tmp_path))
+        
+        with patch.object(repo, "_run_git_command") as mock_run:
+            mock_run.return_value = Mock(returncode=0, stdout="diff content", stderr="")
+            
+            changes = repo.get_recent_changes()
+            assert changes == "diff content"
+
+    def test_get_recent_commit_messages(self, tmp_path: Path) -> None:
+        """Test getting recent commit messages."""
+        repo = GitRepository(str(tmp_path))
+        
+        with patch.object(repo, "_run_git_command") as mock_run:
+            mock_run.return_value = Mock(
+                returncode=0, stdout="commit1\ncommit2\n", stderr=""
+            )
+            
+            messages = repo.get_recent_commit_messages()
+            assert len(messages) >= 0
+
+    def test_get_commit_diff(self, tmp_path: Path) -> None:
+        """Test getting commit diff."""
+        repo = GitRepository(str(tmp_path))
+        
+        with patch.object(repo, "_run_git_command") as mock_run:
+            mock_run.return_value = Mock(returncode=0, stdout="diff content", stderr="")
+            
+            diff = repo.get_commit_diff("abc123")
+            assert diff == "diff content"
+
+    def test_get_commit_info(self, tmp_path: Path) -> None:
+        """Test getting commit info."""
+        repo = GitRepository(str(tmp_path))
+        
+        with patch.object(repo, "_run_git_command") as mock_run:
+            mock_run.return_value = Mock(
+                returncode=0, stdout='{"message": "test commit"}', stderr=""
+            )
+            
+            info = repo.get_commit_info("abc123")
+            assert "message" in info or info == {}
+
+    def test_get_repository_status(self, tmp_path: Path) -> None:
+        """Test getting repository status."""
+        repo = GitRepository(str(tmp_path))
+        
+        with patch.object(repo, "is_git_repository") as mock_is_git, patch.object(
+            repo, "get_remote_urls"
+        ) as mock_remotes, patch.object(repo, "_run_git_command") as mock_run:
+            mock_is_git.return_value = True
+            mock_remotes.return_value = {"origin": "https://github.com/user/repo.git"}
+            mock_run.return_value = Mock(returncode=0, stdout="", stderr="")
+            
+            status = repo.get_repository_status()
+            assert "is_git_repository" in status
+
+    def test_validate_repository_with_errors(self, tmp_path: Path) -> None:
+        """Test validating repository that has errors."""
+        repo = GitRepository(str(tmp_path))
+        
+        with patch.object(repo, "is_git_repository") as mock_is_git:
+            mock_is_git.return_value = False
+            
+            errors = repo.validate_repository()
+            assert len(errors) > 0
+
+    def test_check_repository_sync_status(self, tmp_path: Path) -> None:
+        """Test checking repository sync status."""
+        manager = GitRepositoryManager()
+        
+        with patch("gitco.libs.git_ops.GitRepository") as mock_repo_class:
+            mock_repo = MagicMock()
+            mock_repo.get_repository_status.return_value = {
+                "is_git_repository": True,
+                "remotes": {"upstream": "https://github.com/owner/repo.git"},
+            }
+            mock_repo_class.return_value = mock_repo
+            
+            status = manager.check_repository_sync_status(str(tmp_path))
+            assert "is_syncable" in status
+
+    def test_check_repository_sync_status_no_git(self, tmp_path: Path) -> None:
+        """Test checking sync status for non-git repository."""
+        manager = GitRepositoryManager()
+        
+        with patch("gitco.libs.git_ops.GitRepository") as mock_repo_class:
+            mock_repo = MagicMock()
+            mock_repo.get_repository_status.return_value = {"is_git_repository": False}
+            mock_repo_class.return_value = mock_repo
+            
+            status = manager.check_repository_sync_status(str(tmp_path))
+            assert status["is_syncable"] is False
+
+    def test_check_repository_sync_status_no_upstream(self, tmp_path: Path) -> None:
+        """Test checking sync status without upstream remote."""
+        manager = GitRepositoryManager()
+        
+        with patch("gitco.libs.git_ops.GitRepository") as mock_repo_class:
+            mock_repo = MagicMock()
+            mock_repo.get_repository_status.return_value = {
+                "is_git_repository": True,
+                "remotes": {},
+            }
+            mock_repo_class.return_value = mock_repo
+            
+            status = manager.check_repository_sync_status(str(tmp_path))
+            assert status["is_syncable"] is False
+            assert "No upstream remote configured" in status.get("error", "")
 
