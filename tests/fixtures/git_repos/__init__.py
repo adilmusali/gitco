@@ -1,0 +1,2 @@
+"""Mock Git repository structures."""
+

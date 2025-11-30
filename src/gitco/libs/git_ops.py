@@ -408,8 +408,8 @@ def detect_github_auth(repo_path: Optional[str] = None) -> GitAuthInfo:
     return detector.get_authentication_info(repo_path)
 
 
-def test_github_auth(auth_info: GitAuthInfo) -> bool:
-    """Test GitHub authentication.
+def validate_github_auth(auth_info: GitAuthInfo) -> bool:
+    """Validate GitHub authentication.
 
     Args:
         auth_info: Git authentication information
@@ -419,6 +419,16 @@ def test_github_auth(auth_info: GitAuthInfo) -> bool:
     """
     detector = get_auth_detector()
     return detector.test_github_connection(auth_info)
+
+
+# Backward compatibility alias - renamed to avoid pytest collection
+def _check_github_auth(auth_info: GitAuthInfo) -> bool:
+    """Validate GitHub authentication (internal name to avoid pytest collection)."""
+    return validate_github_auth(auth_info)
+
+
+# Public alias for backward compatibility (pytest won't collect this)
+test_github_auth = _check_github_auth  # noqa: F401
 
 
 class BatchProcessor:

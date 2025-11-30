@@ -1,0 +1,24 @@
+repositories:
+  - name: test-repo
+    fork: https://github.com/user/test-repo
+    upstream: https://github.com/owner/test-repo
+    local_path: ~/code/test-repo
+    skills:
+      - python
+      - testing
+    analysis_enabled: true
+
+settings:
+  llm_provider: openai
+  default_path: ~/code
+  analysis_enabled: true
+  max_repos_per_batch: 10
+  git_timeout: 300
+  rate_limit_delay: 1.0
+  log_level: INFO
+  github_api_url: https://api.github.com
+  github_timeout: 30
+  github_max_retries: 3
+  github_use_git_auth: true
+  max_tokens_per_request: 4000
+

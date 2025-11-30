@@ -624,3 +624,7 @@ def create_health_calculator(
         Repository health calculator
     """
     return RepositoryHealthCalculator(config, github_client)
+
+
+# Alias for backward compatibility / public API
+HealthMetrics = RepositoryHealthCalculator

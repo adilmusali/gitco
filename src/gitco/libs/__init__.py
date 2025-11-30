@@ -15,11 +15,10 @@ from .backup import BackupManager, BackupMetadata
 from .config import Config, ConfigManager, Repository
 from .contribution_tracker import Contribution, ContributionStats, ContributionTracker
 from .detector import BreakingChangeDetector, SecurityDeprecationDetector
-from .discovery import ContributionDiscovery
-from .exporter import DataExporter
-from .git_ops import GitOperations, GitRepository, GitRepositoryManager
+from .discovery import ContributionDiscovery, IssueDiscovery
+from .git_ops import GitRepository, GitRepositoryManager
 from .github_client import GitHubClient, GitHubIssue, GitHubRepository
-from .health_metrics import HealthMetrics, RepositoryHealthMetrics
+from .health_metrics import HealthMetrics, RepositoryHealthCalculator, RepositoryHealthMetrics
 
 __all__ = [
     "__version__",
@@ -34,7 +33,6 @@ __all__ = [
     "ChangeAnalysis",
     "BreakingChangeDetector",
     "SecurityDeprecationDetector",
-    "GitOperations",
     "GitRepository",
     "GitRepositoryManager",
     "GitHubClient",
@@ -46,7 +44,6 @@ __all__ = [
     "ContributionDiscovery",
     "BackupManager",
     "BackupMetadata",
-    "DataExporter",
     "ActivityDashboard",
     "ActivityMetrics",
     "HealthMetrics",

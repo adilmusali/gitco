@@ -28,3 +28,11 @@ safety>=2.3.0
 sphinx>=6.0.0
 sphinx-rtd-theme>=1.2.0
 myst-parser>=1.0.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-mock>=3.11.0
+pytest-click>=0.1.0
+pytest-timeout>=2.1.0
+responses>=0.23.0

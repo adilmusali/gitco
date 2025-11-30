@@ -1,0 +1,15 @@
+repositories:
+  - name: ""  # Invalid: empty name
+    fork: not-a-url  # Invalid: not a valid URL
+    upstream: ""  # Invalid: empty
+    local_path: /nonexistent/path  # Invalid: path doesn't exist
+    skills:
+      - ""  # Invalid: empty skill
+      - "invalid skill"  # Invalid: spaces in skill name
+
+settings:
+  llm_provider: invalid-provider  # Invalid: not supported
+  max_repos_per_batch: -1  # Invalid: negative value
+  git_timeout: 10  # Invalid: too low
+  log_level: INVALID  # Invalid: not a valid log level
+

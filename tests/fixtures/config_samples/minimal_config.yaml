@@ -1,0 +1,6 @@
+repositories: []
+
+settings:
+  llm_provider: openai
+  default_path: ~/code
+

@@ -743,6 +743,10 @@ def create_discovery_engine(
     return IssueDiscovery(github_client, config)
 
 
+# Alias for backward compatibility / public API
+ContributionDiscovery = IssueDiscovery
+
+
 def print_issue_recommendation(
     recommendation: "IssueRecommendation", index: int
 ) -> None:

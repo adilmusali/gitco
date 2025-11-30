@@ -26,7 +26,7 @@ from ..utils.exception import (
 )
 from ..utils.rate_limiter import RateLimitedAPIClient, get_rate_limiter
 from ..utils.retry import TIMEOUT_AWARE_RETRY_CONFIG, create_retry_session, with_retry
-from .git_ops import detect_github_auth, test_github_auth
+from .git_ops import detect_github_auth, validate_github_auth as test_github_auth
 
 
 @dataclass

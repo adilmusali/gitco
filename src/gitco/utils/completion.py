@@ -155,7 +155,7 @@ def get_command_options(ctx: click.Context, command_name: str) -> dict[str, list
 def get_repository_names() -> list[str]:
     """Get repository names from configuration."""
     try:
-        from ..config import get_config_manager
+        from ...libs.config import get_config_manager
 
         config_manager = get_config_manager()
         if (
@@ -172,7 +172,7 @@ def get_repository_names() -> list[str]:
 def get_skill_names() -> list[str]:
     """Get skill names from configuration."""
     try:
-        from ..config import get_config_manager
+        from ...libs.config import get_config_manager
 
         config_manager = get_config_manager()
         if (

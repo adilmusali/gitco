@@ -10,7 +10,7 @@ from typing import Optional
 import click
 
 from ..libs.config import ConfigManager
-from ..libs.git_ops import detect_github_auth, test_github_auth
+from ..libs.git_ops import detect_github_auth, validate_github_auth as test_github_auth
 from ..libs.github_client import create_github_client
 from ..utils.common import (
     log_operation_failure,
